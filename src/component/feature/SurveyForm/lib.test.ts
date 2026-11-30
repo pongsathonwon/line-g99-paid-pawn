@@ -5,10 +5,9 @@ import {
   formatTxnAt,
   getHttpStatus,
   getResultCode,
-  getSurveyEntry,
   isMemberServiceDown,
   isTestKeyRefused,
-  parseBranchParam,
+  parseSurveyOrigin,
   retryOnServiceUnavailable,
   surveyFormPath,
   surveyListPath,
@@ -18,35 +17,47 @@ import {
 const params = (search: string) => new URLSearchParams(search);
 
 describe("survey lib", () => {
+  const qr = (branch: string | null) => ({ entry: "qr", branch }) as const;
+  const manual = { entry: "manual" } as const;
+
   it.each([
-    ["?b=6", "6"],
-    ["?b= 30 ", "30"],
-    ["?b=0", "0"],
-    ["", null],
-    ["?b=", null],
-    ["?b=abc", null],
-    ["?b=-1", null],
-    ["?b=6.5", null],
-  ])("parseBranchParam(%s) = %s", (search, expected) => {
-    expect(parseBranchParam(params(search))).toBe(expected);
+    ["?b=6", qr("6")],
+    ["?b= 30 ", qr("30")],
+    ["?b=0", qr("0")],
+    ["?qr=1", qr(null)],
+    ["?b=6&qr=1", qr("6")],
+    ["?b=abc&qr=1", qr(null)],
+    ["", manual],
+    ["?b=", manual],
+    ["?b=abc", manual],
+    ["?b=-1", manual],
+    ["?b=6.5", manual],
+    ["?qr=0", manual],
+    ["?qr=", manual],
+  ])("parseSurveyOrigin(%s) = %o", (search, expected) => {
+    expect(parseSurveyOrigin(params(search))).toEqual(expected);
   });
 
-  it("builds list, form and register paths that keep ?b", () => {
-    expect(surveyListPath("6")).toBe("/survey?b=6");
-    expect(surveyListPath(null)).toBe("/survey");
-    expect(surveyFormPath({ txnType: "PAWN", docNumb: "P06/1 2" }, "6")).toBe(
-      "/survey/t/PAWN/P06%2F1%202?b=6",
-    );
-    expect(surveyFormPath({ txnType: "REDEEM", docNumb: "P060000789" }, null)).toBe(
+  it("builds list, form and register paths that keep the QR origin", () => {
+    const pawn = { txnType: "PAWN", docNumb: "P06/1 2" } as const;
+    expect(surveyListPath(qr("6"))).toBe("/survey?b=6");
+    expect(surveyListPath(qr(null))).toBe("/survey?qr=1");
+    expect(surveyListPath(manual)).toBe("/survey");
+    expect(surveyFormPath(pawn, qr("6"))).toBe("/survey/t/PAWN/P06%2F1%202?b=6");
+    expect(surveyFormPath(pawn, qr(null))).toBe("/survey/t/PAWN/P06%2F1%202?qr=1");
+    expect(surveyFormPath({ txnType: "REDEEM", docNumb: "P060000789" }, manual)).toBe(
       "/survey/t/REDEEM/P060000789",
     );
-    expect(surveyRegisterPath("6")).toBe("/register?redirect=%2Fsurvey%3Fb%3D6");
-    expect(surveyRegisterPath(null)).toBe("/register?redirect=%2Fsurvey");
+    expect(surveyRegisterPath(qr("6"))).toBe("/register?redirect=%2Fsurvey%3Fb%3D6");
+    expect(surveyRegisterPath(qr(null))).toBe("/register?redirect=%2Fsurvey%3Fqr%3D1");
+    expect(surveyRegisterPath(manual)).toBe("/register?redirect=%2Fsurvey");
   });
 
-  it("answers 'qr' only when the list came from a branch QR", () => {
-    expect(getSurveyEntry("6")).toBe("qr");
-    expect(getSurveyEntry(null)).toBe("manual");
+  it("reads back every origin from its own list path", () => {
+    for (const origin of [qr("6"), qr(null), manual]) {
+      const search = surveyListPath(origin).split("?")[1] ?? "";
+      expect(parseSurveyOrigin(params(search))).toEqual(origin);
+    }
   });
 
   it("reads the HTTP status and resultCode of an axios error only", () => {

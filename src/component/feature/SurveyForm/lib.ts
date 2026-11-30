@@ -1,44 +1,56 @@
 import { AxiosError } from "axios";
-import type {
-  TSurveyEntry,
-  TSurveyTransaction,
-} from "@/api/endpoint/survey";
+import type { TSurveyTransaction } from "@/api/endpoint/survey";
 
 export const SURVEY_LIST_PATH = "/survey";
 
 /**
- * ?b= from the counter QR. Only a whole number counts (GoldenApi ignores
- * anything else), so a stray value neither sorts the list nor makes the
- * answer "qr".
+ * How the customer reached the survey, which decides the answer's `entry`.
+ * A branch QR carries ?b=<branchCode> (its branch sorts first), the generic
+ * QR carries ?qr=1, a link without either is "manual".
  */
-export const parseBranchParam = (params: URLSearchParams) => {
+export type TSurveyOrigin =
+  | { entry: "qr"; branch: string | null }
+  | { entry: "manual" };
+
+const MANUAL_ORIGIN: TSurveyOrigin = { entry: "manual" };
+
+/**
+ * Only a whole-number ?b counts (GoldenApi ignores anything else), so a stray
+ * value neither sorts the list nor makes the answer "qr".
+ */
+export const parseSurveyOrigin = (params: URLSearchParams): TSurveyOrigin => {
   const b = params.get("b")?.trim();
-  return b && /^\d+$/.test(b) ? b : null;
+  if (b && /^\d+$/.test(b)) return { entry: "qr", branch: b };
+  if (params.get("qr") === "1") return { entry: "qr", branch: null };
+  return MANUAL_ORIGIN;
 };
 
-const withBranch = (path: string, branchParam: string | null) =>
-  branchParam ? `${path}?b=${encodeURIComponent(branchParam)}` : path;
+export const originBranch = (origin: TSurveyOrigin) =>
+  origin.entry === "qr" ? origin.branch : null;
 
-/** The list, keeping the QR branch so it still sorts first. */
-export const surveyListPath = (branchParam: string | null) =>
-  withBranch(SURVEY_LIST_PATH, branchParam);
+/** Keeps the origin in every survey link, so `entry` survives a refresh. */
+const withOrigin = (path: string, origin: TSurveyOrigin) => {
+  if (origin.entry === "manual") return path;
+  return origin.branch
+    ? `${path}?b=${encodeURIComponent(origin.branch)}`
+    : `${path}?qr=1`;
+};
 
-/** The form for one transaction. Keeps ?b so `entry` survives a refresh. */
+export const surveyListPath = (origin: TSurveyOrigin) =>
+  withOrigin(SURVEY_LIST_PATH, origin);
+
 export const surveyFormPath = (
   txn: Pick<TSurveyTransaction, "txnType" | "docNumb">,
-  branchParam: string | null,
+  origin: TSurveyOrigin,
 ) =>
-  withBranch(
+  withOrigin(
     `${SURVEY_LIST_PATH}/t/${encodeURIComponent(txn.txnType)}/${encodeURIComponent(txn.docNumb)}`,
-    branchParam,
+    origin,
   );
 
 /** Non-members register, then the register flow comes back to the list. */
-export const surveyRegisterPath = (branchParam: string | null) =>
-  `/register?redirect=${encodeURIComponent(surveyListPath(branchParam))}`;
-
-export const getSurveyEntry = (branchParam: string | null): TSurveyEntry =>
-  branchParam ? "qr" : "manual";
+export const surveyRegisterPath = (origin: TSurveyOrigin) =>
+  `/register?redirect=${encodeURIComponent(surveyListPath(origin))}`;
 
 export const getHttpStatus = (error: unknown) =>
   error instanceof AxiosError ? error.response?.status : undefined;

@@ -106,7 +106,16 @@ describe("SurveyTxnPage (rate one transaction)", () => {
     await waitFor(() => expect(screen.getAllByText(t.list.surveyed)).toHaveLength(2));
   });
 
-  it("sends entry manual when the list was opened without ?b", async () => {
+  it("sends entry qr without a branch when the list came from the generic QR (?qr=1)", async () => {
+    vi.mocked(SURVEY_API.submitResponse).mockResolvedValue({ responseId: 9 });
+    renderPage("/survey/t/CHANGE_GOLD/C060012345?qr=1");
+    await fillAndSubmit();
+    await screen.findByText(t.thankYou.title);
+    expect(vi.mocked(SURVEY_API.submitResponse).mock.calls[0][0].entry).toBe("qr");
+    expect(SURVEY_API.getTransactions).toHaveBeenCalledWith(null);
+  });
+
+  it("sends entry manual when the list was opened without ?b or ?qr", async () => {
     vi.mocked(SURVEY_API.submitResponse).mockResolvedValue({ responseId: 8 });
     renderPage("/survey/t/CHANGE_GOLD/C060012345");
     await fillAndSubmit();

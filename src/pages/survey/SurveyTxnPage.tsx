@@ -18,7 +18,6 @@ import { SURVEY_TEXT } from "@/component/feature/SurveyForm/survey.locale";
 import {
   getHttpStatus,
   getResultCode,
-  getSurveyEntry,
   isMemberServiceDown,
   isTestKeyRefused,
   retryOnServiceUnavailable,
@@ -46,7 +45,7 @@ type TBlocked = "notFound" | "notEligible";
  */
 function SurveyTxnPage() {
   const { txnType, docNumb } = useParams();
-  const { branchParam, testMode, exitTestMode, transactionsQuery } =
+  const { origin, testMode, exitTestMode, transactionsQuery } =
     useSurveyTransactions();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -69,7 +68,7 @@ function SurveyTxnPage() {
   const refreshList = () =>
     queryClient.invalidateQueries({ queryKey: [SURVEY_TRANSACTIONS_KEY] });
   const backToList = () =>
-    navigate(surveyListPath(branchParam), { replace: true });
+    navigate(surveyListPath(origin), { replace: true });
 
   const submitMutation = useMutation({
     mutationFn: SURVEY_API.submitResponse,
@@ -122,7 +121,7 @@ function SurveyTxnPage() {
       setId: formQuery.data.questionSet.setId,
       txnType: txn.txnType,
       docNumb: txn.docNumb,
-      entry: getSurveyEntry(branchParam),
+      entry: origin.entry,
       answers,
     });
   };
@@ -135,7 +134,7 @@ function SurveyTxnPage() {
       return (
         <SurveyMessage title={t.errors.txnNotFound} tone="info">
           <p className="text-gray-600">{t.errors.txnNotFoundHint}</p>
-          <BackToListLink branchParam={branchParam} primary />
+          <BackToListLink origin={origin} primary />
         </SurveyMessage>
       );
     }
@@ -143,7 +142,7 @@ function SurveyTxnPage() {
       return (
         <SurveyMessage title={t.errors.alreadySurveyed} tone="info">
           <SurveyTxnCard txn={txn} />
-          <BackToListLink branchParam={branchParam} primary />
+          <BackToListLink origin={origin} primary />
         </SurveyMessage>
       );
     }
@@ -183,7 +182,7 @@ function SurveyTxnPage() {
       return (
         <SurveyMessage title={t.thankYou.title} tone="success">
           <p className="text-gray-600">{t.thankYou.message}</p>
-          <BackToListLink branchParam={branchParam} primary label={t.thankYou.another} />
+          <BackToListLink origin={origin} primary label={t.thankYou.another} />
         </SurveyMessage>
       );
     }
@@ -197,14 +196,14 @@ function SurveyTxnPage() {
           <p className="text-gray-600">
             {notFound ? t.errors.txnNotFoundHint : t.errors.txnNotEligibleHint}
           </p>
-          <BackToListLink branchParam={branchParam} primary />
+          <BackToListLink origin={origin} primary />
         </SurveyMessage>
       );
     }
     return (
       <SurveyGate
         transactionsQuery={transactionsQuery}
-        branchParam={branchParam}
+        origin={origin}
         onExitTestMode={exitTestMode}
       >
         {(data) => renderTxn(data.items)}
