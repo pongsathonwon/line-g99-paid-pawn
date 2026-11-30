@@ -1,7 +1,10 @@
 import type { TSurveyTransactions } from "@/api/endpoint/survey";
 import SurveyTxnCard from "@/component/feature/SurveyForm/SurveyTxnCard";
 import { SURVEY_TEXT } from "@/component/feature/SurveyForm/survey.locale";
-import { surveyFormPath } from "@/component/feature/SurveyForm/lib";
+import {
+  surveyFormPath,
+  type TSurveyOrigin,
+} from "@/component/feature/SurveyForm/lib";
 import SurveyLayout, { SurveyMessage } from "./SurveyLayout";
 import { SurveyGate } from "./SurveyGate";
 import { useSurveyTransactions } from "./useSurveyTransactions";
@@ -13,7 +16,7 @@ const t = SURVEY_TEXT;
  * PV-22). The QR's branch only sorts first (PV-28); GoldenApi does the order.
  */
 function SurveyPage() {
-  const { branchParam, exitTestMode, transactionsQuery } =
+  const { origin, exitTestMode, transactionsQuery } =
     useSurveyTransactions();
   const data = transactionsQuery.data;
 
@@ -21,11 +24,11 @@ function SurveyPage() {
     <SurveyLayout isTestMode={Boolean(data?.testMode)} testUid={data?.effectiveUid}>
       <SurveyGate
         transactionsQuery={transactionsQuery}
-        branchParam={branchParam}
+        origin={origin}
         onExitTestMode={exitTestMode}
       >
         {(loaded) => (
-          <TransactionList data={loaded} branchParam={branchParam} />
+          <TransactionList data={loaded} origin={origin} />
         )}
       </SurveyGate>
     </SurveyLayout>
@@ -34,10 +37,10 @@ function SurveyPage() {
 
 function TransactionList({
   data,
-  branchParam,
+  origin,
 }: {
   data: TSurveyTransactions;
-  branchParam: string | null;
+  origin: TSurveyOrigin;
 }) {
   return (
     <>
@@ -58,7 +61,7 @@ function TransactionList({
           <ul className="flex flex-col gap-3">
             {data.items.map((txn) => (
               <li key={`${txn.txnType}-${txn.docNumb}`}>
-                <SurveyTxnCard txn={txn} to={surveyFormPath(txn, branchParam)} />
+                <SurveyTxnCard txn={txn} to={surveyFormPath(txn, origin)} />
               </li>
             ))}
           </ul>
