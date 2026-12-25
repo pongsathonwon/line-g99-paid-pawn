@@ -14,6 +14,7 @@ import {
 type TSessionState = {
   status: TSessionStatus;
   errorKind: TMaybe<TSessionErrorKind>;
+  lineErrorDetail: TMaybe<string>;
   lineProfile: TMaybe<TLineProfile>;
   auth: TMaybe<TUserInfo>;
 };
@@ -23,6 +24,7 @@ function SessionContextProvider({ children }: PropsWithChildren) {
   const [state, setState] = useState<TSessionState>({
     status: "loading",
     errorKind: null,
+    lineErrorDetail: null,
     lineProfile: null,
     auth: null,
   });
@@ -50,8 +52,9 @@ function SessionContextProvider({ children }: PropsWithChildren) {
     try {
       profile = await initLine(import.meta.env.VITE_LIFF_ID);
     } catch (error) {
-      toast.error((error as Error).message);
-      setState((s) => ({ ...s, status: "error", errorKind: "line" }));
+      const lineErrorDetail = (error as Error).message;
+      toast.error(lineErrorDetail);
+      setState((s) => ({ ...s, status: "error", errorKind: "line", lineErrorDetail }));
       return;
     }
     // null: LINE login or the liff.state reload has taken over the page

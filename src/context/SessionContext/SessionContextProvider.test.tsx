@@ -133,6 +133,7 @@ describe("SessionContextProvider", () => {
     await statusIs("error");
     expect(session.errorKind).toBe("line");
     expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Init failed"));
+    expect(session.lineErrorDetail).toBe("LIFF Initialization Error: Init failed");
     expect(AUTH_API.login).not.toHaveBeenCalled();
   });
 

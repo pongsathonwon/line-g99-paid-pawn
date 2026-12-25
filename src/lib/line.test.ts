@@ -75,6 +75,22 @@ describe("LINE adapter", () => {
       await expect(initLine("liff-id")).rejects.toThrow("Init failed");
     });
 
+    it("keeps the LIFF error code next to the message", async () => {
+      vi.mocked(liff.init).mockRejectedValue(
+        Object.assign(new Error("Unable to load client features."), { code: "INIT_FAILED" }),
+      );
+      await expect(initLine("liff-id")).rejects.toThrow(
+        "LIFF Initialization Error: Unable to load client features. (INIT_FAILED)",
+      );
+    });
+
+    it("says so when LIFF gives no reason", async () => {
+      vi.mocked(liff.init).mockRejectedValue(undefined);
+      await expect(initLine("liff-id")).rejects.toThrow(
+        "LIFF Initialization Error: unknown error",
+      );
+    });
+
     it("fails when the profile cannot be read", async () => {
       vi.mocked(liff.init).mockResolvedValue();
       vi.mocked(liff.isLoggedIn).mockReturnValue(true);
