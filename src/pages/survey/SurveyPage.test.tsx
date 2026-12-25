@@ -95,6 +95,16 @@ describe("SurveyPage (transaction list)", () => {
     expect(location()).toHaveTextContent("/survey/t/CHANGE_GOLD/C060012345?b=6");
   });
 
+  it("asks without b from the generic QR and keeps ?qr=1 on the card link", async () => {
+    vi.mocked(SURVEY_API.getTransactions).mockResolvedValue(mockSurveyTransactions);
+    renderPage({ initialEntry: "/survey?qr=1" });
+    await screen.findByRole("heading", { name: t.list.heading });
+
+    expect(SURVEY_API.getTransactions).toHaveBeenCalledWith(null);
+    const link = screen.getByRole("link", { name: new RegExp(mockTxnChange.docNumb) });
+    expect(link).toHaveAttribute("href", "/survey/t/CHANGE_GOLD/C060012345?qr=1");
+  });
+
   it("shows a rated card with ประเมินแล้ว and no link", async () => {
     vi.mocked(SURVEY_API.getTransactions).mockResolvedValue(mockSurveyTransactions);
     renderPage();
@@ -121,6 +131,7 @@ describe("SurveyPage (transaction list)", () => {
 
   it.each([
     ["/survey?b=6", "/register?redirect=%2Fsurvey%3Fb%3D6"],
+    ["/survey?qr=1", "/register?redirect=%2Fsurvey%3Fqr%3D1"],
     ["/survey", "/register?redirect=%2Fsurvey"],
   ])("sends a non-member on %s to register, coming back to the list", async (entry, target) => {
     vi.mocked(SURVEY_API.getTransactions).mockResolvedValue(mockNonMemberTransactions);

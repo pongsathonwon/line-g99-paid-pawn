@@ -101,7 +101,7 @@ export type TSurveyForm = TSurveyTestModeFields & {
   questionSet: TSurveyQuestionSet;
 };
 
-/** "qr" = the list was opened from a branch QR (?b=), else "manual". */
+/** "qr" = the list was opened from a QR (?b= or ?qr=1), else "manual". */
 export type TSurveyEntry = "qr" | "manual";
 
 export type TSurveyAnswer = {

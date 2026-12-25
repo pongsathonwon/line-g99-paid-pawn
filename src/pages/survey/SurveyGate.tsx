@@ -12,6 +12,7 @@ import {
   isTestKeyRefused,
   surveyListPath,
   surveyRegisterPath,
+  type TSurveyOrigin,
 } from "@/component/feature/SurveyForm/lib";
 import { useSession } from "@/context/SessionContext/SessionContext";
 import { ReloginButton, SurveyMessage, TestKeyRefused } from "./SurveyLayout";
@@ -61,7 +62,7 @@ export function SurveyLoadError({
 
 type TSurveyGateProps = {
   transactionsQuery: UseQueryResult<TSurveyTransactions, unknown>;
-  branchParam: string | null;
+  origin: TSurveyOrigin;
   onExitTestMode: () => void;
   /** rendered only for a member, once the list is loaded */
   children: (data: TSurveyTransactions) => ReactNode;
@@ -73,7 +74,7 @@ type TSurveyGateProps = {
  */
 export function SurveyGate({
   transactionsQuery,
-  branchParam,
+  origin,
   onExitTestMode,
   children,
 }: TSurveyGateProps) {
@@ -125,21 +126,21 @@ export function SurveyGate({
     );
   }
 
-  return <Navigate to={surveyRegisterPath(branchParam)} replace />;
+  return <Navigate to={surveyRegisterPath(origin)} replace />;
 }
 
 export function BackToListLink({
-  branchParam,
+  origin,
   primary = false,
   label = t.backToList,
 }: {
-  branchParam: string | null;
+  origin: TSurveyOrigin;
   primary?: boolean;
   label?: string;
 }) {
   return (
     <Link
-      to={surveyListPath(branchParam)}
+      to={surveyListPath(origin)}
       className={buttonVariants({
         fullWidth: true,
         styleType: primary ? undefined : "outline",
