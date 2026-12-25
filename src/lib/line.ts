@@ -55,6 +55,12 @@ export const loginWithLine = ({ redirectUri, auto = false }: TLoginOptions = {})
 
 export class LineInitError extends Error {}
 
+/** "message (CODE)": a LiffError carries its code (INIT_FAILED, …) separately. */
+const describeLiffError = (error: unknown) => {
+  const { message, code } = (error ?? {}) as { message?: string; code?: string | number };
+  return [message, code && `(${code})`].filter(Boolean).join(" ") || "unknown error";
+};
+
 /**
  * Inits LIFF and reads the profile. Resolves null while LINE login (or the
  * liff.state deep-link reload) takes over the page. Throws LineInitError.
@@ -66,7 +72,7 @@ export const initLine = async (liffId: string | undefined) => {
   try {
     await liff.init({ liffId });
   } catch (error) {
-    throw new LineInitError(`LIFF Initialization Error: ${(error as Error)?.message ?? ""}`);
+    throw new LineInitError(`LIFF Initialization Error: ${describeLiffError(error)}`);
   }
   if (!liff.isLoggedIn()) {
     if (loginWithLine({ auto: true })) return null;
@@ -80,7 +86,7 @@ export const initLine = async (liffId: string | undefined) => {
       pictureUrl: profile.pictureUrl,
     } satisfies TLineProfile;
   } catch (error) {
-    throw new LineInitError(`LINE Profile Fetch Error: ${(error as Error)?.message ?? ""}`);
+    throw new LineInitError(`LINE Profile Fetch Error: ${describeLiffError(error)}`);
   }
 };
 

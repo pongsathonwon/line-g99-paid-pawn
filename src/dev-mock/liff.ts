@@ -39,7 +39,7 @@ export const liff = {
   init: async (_config: { liffId: string }) => {
     await wait(300);
     if (mockScenario === "line-error") {
-      throw new Error("mock: LIFF init failed (?mock=line-error)");
+      throw Object.assign(new Error("mock: LIFF init failed"), { code: "INIT_FAILED" });
     }
   },
   isLoggedIn: () => true,

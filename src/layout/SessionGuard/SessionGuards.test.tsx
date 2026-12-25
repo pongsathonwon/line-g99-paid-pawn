@@ -115,6 +115,16 @@ describe("SessionRetry", () => {
     expect(session.login).not.toHaveBeenCalled();
   });
 
+  it("shows why LINE failed, so staff can report it", () => {
+    renderRetry(SESSION_CASES.lineError());
+    expect(screen.getByText(/Init failed \(INIT_FAILED\)/)).toBeInTheDocument();
+  });
+
+  it("shows no LINE detail for a g99-online / network failure", () => {
+    renderRetry(SESSION_CASES.apiError());
+    expect(screen.queryByText(new RegExp(SESSION_TEXT.lineErrorDetail))).toBeNull();
+  });
+
   it("disables retry while refreshing", () => {
     renderRetry(createMockSession({ status: "error", errorKind: "api", isRefreshing: true }));
     expect(screen.getByRole("button", { name: SESSION_TEXT.retrying })).toBeDisabled();

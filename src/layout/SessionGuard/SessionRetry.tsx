@@ -9,7 +9,7 @@ const t = SESSION_TEXT;
  * g99-online or network failure with refresh(). Never sends to /register.
  */
 function SessionRetry() {
-  const { errorKind, isRefreshing, login, refresh } = useSession();
+  const { errorKind, lineErrorDetail, isRefreshing, login, refresh } = useSession();
   const isLineError = errorKind === "line";
 
   return (
@@ -25,6 +25,11 @@ function SessionRetry() {
         <p className="text-gray-600">
           {isLineError ? t.lineErrorMessage : t.apiErrorMessage}
         </p>
+        {isLineError && lineErrorDetail && (
+          <p className="w-full rounded-lg bg-gray-100 p-3 text-sm text-gray-600 break-words select-text">
+            {t.lineErrorDetail}: {lineErrorDetail}
+          </p>
+        )}
         {isLineError ? (
           <Button type="button" fullWidth onClick={() => login()}>
             {t.lineLogin}

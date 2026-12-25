@@ -16,6 +16,8 @@ export type TSessionErrorKind = "line" | "api";
 export type TSessionContext = {
   status: TSessionStatus;
   errorKind: TMaybe<TSessionErrorKind>;
+  /** which LINE step failed and why, only while errorKind is "line" */
+  lineErrorDetail: TMaybe<string>;
   /** set as soon as LINE is ready, before the g99-online login settles */
   lineUid: TMaybe<string>;
   lineProfile: TMaybe<TLineProfile>;
