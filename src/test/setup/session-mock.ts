@@ -22,6 +22,7 @@ export const createMockSession = (
   return {
     status,
     errorKind: null,
+    lineErrorDetail: null,
     lineUid: mockLineProfile.userId,
     lineProfile: mockLineProfile,
     auth: status === "member" ? mockUserInfo : null,
@@ -46,6 +47,7 @@ export const SESSION_CASES = {
     createMockSession({
       status: "error",
       errorKind: "line",
+      lineErrorDetail: "LIFF Initialization Error: Init failed (INIT_FAILED)",
       lineUid: null,
       lineProfile: null,
     }),
